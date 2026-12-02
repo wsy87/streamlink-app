@@ -1,0 +1,32 @@
+name: Build StreamLink App
+on:
+  workflow_dispatch: # 允许手动点击运行
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with: { node-version: 18 }
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli
+      - name: Create Project Structure
+        run: |
+          mkdir dist src-tauri/src
+          echo '{"name":"streamlink","scripts":{"build":"tauri build"},"devDependencies":{"@tauri-apps/cli":"^1.5"}}' > package.json
+          echo '[package]\nname="app"\nversion="0.1.0"\nedition="2021"\n[dependencies]\ntauri={version="1",features=["shell-open"]}\nserde={version="1",features=["derive"]}\n' > src-tauri/Cargo.toml
+          echo 'fn main(){tauri::Builder::default().run(tauri::generate_context!()).expect("err");}' > src-tauri/src/main.rs
+          echo '{}' > src-tauri/tauri.conf.json
+          echo '<h1>StreamLink 4K</h1>' > dist/index.html
+      - name: Install & Build
+        run: |
+          npm install
+          npm run build
+      - name: Upload Result
+        uses: actions/upload-artifact@v3
+        with:
+          name: StreamLink-Installer
+          path: src-tauri/target/release/bundle/msi/*.msi
